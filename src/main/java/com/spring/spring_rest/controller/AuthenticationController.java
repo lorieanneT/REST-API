@@ -1,6 +1,8 @@
 package com.spring.spring_rest.controller;
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +11,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,8 +25,12 @@ import com.spring.spring_rest.entity.Auth_User;
 import com.spring.spring_rest.repository.AuthRoleRepository;
 import com.spring.spring_rest.repository.AuthUserRepository;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+
 @RestController
 @RequestMapping("/api/auth")
+@CrossOrigin(origins = "*")
 public class AuthenticationController {
     
     private AuthenticationManager authenticationManager;
@@ -88,6 +95,34 @@ public class AuthenticationController {
        return new ResponseEntity<>("Sign in successfully!", HttpStatus.OK);
     }
     
+    @PostMapping("/auth_login_session")
+    public ResponseEntity<?> loginWithSession(
+            @RequestBody AuthLoginDto authLoginDto, HttpServletRequest request) {
+        
+        Authentication authenticate = authenticationManager
+                .authenticate(new UsernamePasswordAuthenticationToken(
+                        authLoginDto.getUsername(),
+                        authLoginDto.getPassword()));
+        
+        SecurityContextHolder.getContext().setAuthentication(authenticate);
+        HttpSession session = request.getSession(true);
+        session.setAttribute("SPRING_SECURITY_CONTEXT", SecurityContextHolder.getContext());
+        
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Authenticated successfully via session cookie");
+        return ResponseEntity.ok(response);
+    }
+    
+    @PostMapping("/logout")
+    public ResponseEntity<String> logout(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        SecurityContextHolder.clearContext();
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body("Logged out from session container");
+    }
     
     
 }
